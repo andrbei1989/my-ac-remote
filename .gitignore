@@ -1,0 +1,4 @@
+sdk/
+out/
+keys/
+*.jks

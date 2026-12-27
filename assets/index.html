@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Мой кондиционер</title>
+<style>
+:root{--bg:#f2f6f5;--card:#fff;--ink:#17302f;--dim:#566b6a;--line:#d8e2e0;--main:#0e6f72;--on:#fff;--warm:#b4511c;--cool:#17669c;--bad:#a8322a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10191b;--card:#1b282a;--ink:#e8f0ef;--dim:#a0b3b1;--line:#314346;--main:#6cc8c4;--on:#0b2324;--warm:#ffab78;--cool:#8cc8f5;--bad:#ff9d92;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif;user-select:none}
+main{max-width:480px;margin:auto;padding:14px 18px 32px}
+header{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+h1{font-size:20px;margin:0;font-weight:600}h2{font-size:17px;margin:26px 0 8px;font-weight:600}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:52px;padding:10px 14px}
+button:active{opacity:.65}button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.quiet{background:none;border:0;color:var(--main);min-height:48px;padding:8px 4px}
+#say{font-size:18px;margin:6px 0 0;min-height:52px}#say b{font-weight:600}
+.dial{background:var(--card);border-radius:28px;padding:20px 16px;margin:10px 0 16px;text-align:center}
+.dial p{margin:0;color:var(--dim)}
+.set{display:flex;align-items:center;justify-content:space-between}
+.set b{font-size:76px;line-height:1.15;font-weight:300;font-variant-numeric:tabular-nums}
+.set button{width:72px;height:72px;border-radius:50%;font-size:36px;line-height:1;padding:0;background:var(--bg)}
+.heat .set b{color:var(--warm)}.cool .set b{color:var(--cool)}.off .set{opacity:.45}
+#power{width:100%;min-height:68px;font-size:21px;font-weight:600;background:var(--main);color:var(--on);border:0}
+#power.stop{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.row.big{grid-template-columns:1fr 1fr;margin:14px 0}.row.big button{min-height:84px;font-size:18px}
+.row svg{display:block;margin:0 auto 4px}
+[aria-pressed=true]{border:2px solid var(--main);font-weight:600}
+[data-v=HEAT][aria-pressed=true]{border-color:var(--warm);color:var(--warm)}[data-v=COOL][aria-pressed=true]{border-color:var(--cool);color:var(--cool)}
+#msg{min-height:26px;margin:12px 0 0;color:var(--dim)}.bad{color:var(--bad)!important}
+dl{margin:0;background:var(--card);border-radius:16px;padding:4px 16px}dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}dl div:last-child{border:0}
+dt{color:var(--dim)}dd{margin:0;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;margin:14px 0 4px}input[type=text],input[type=email],input[type=password],input[type=tel],select{font:inherit;color:inherit;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);user-select:text}
+.check{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;margin:0;border-bottom:1px solid var(--line)}.check input{width:26px;height:26px;accent-color:var(--main);flex:none}
+.go{width:100%;background:var(--main);color:var(--on);border:0;margin-top:20px;font-weight:600}.note{color:var(--dim);font-size:15px;margin:8px 0}
+.danger{color:var(--bad);width:100%;margin-top:28px}.wide{width:100%;margin-top:10px}
+</style></head><body>
+<main id="load"><p>Открываю…</p></main>
+
+<main id="login" hidden><h1>Вход</h1>
+<p>Введите почту и пароль от приложения MSmartHome, к которому подключён кондиционер. Это нужно один раз на каждом телефоне.</p>
+<form id="lf"><label for="em">Почта</label><input id="em" type="email" autocomplete="off" autocapitalize="off" required>
+<label for="pw">Пароль</label><input id="pw" type="password" autocomplete="off" required>
+<button class="go" id="lb">Войти</button></form>
+<p id="lm" class="note" role="status">Пароль хранится зашифрованным только на этом телефоне и передаётся только в облако Midea.</p><div id="devs"></div></main>
+
+<main id="home" hidden>
+<header><h1 id="name">Кондиционер</h1><button class="quiet" id="gear">Настройки</button></header>
+<p id="say" role="status">Соединяюсь с кондиционером…</p>
+<section class="dial off" id="dial"><p id="cap">Нужная температура</p><div class="set"><button id="minus" aria-label="Холоднее">−</button><b id="set">–</b><button id="plus" aria-label="Теплее">+</button></div></section>
+<button id="power" disabled>Включить</button>
+<div class="row big" id="wc"></div>
+<div id="extra"><h2>Обдув</h2><div class="row" id="fan"></div></div>
+<button class="wide" id="disp" hidden>Погасить или включить дисплей</button>
+<p id="msg" role="status"></p></main>
+
+<main id="opts" hidden>
+<header><h1>Настройки</h1><button class="quiet" id="done">Готово</button></header>
+<div id="lock"><p>Этот раздел закрыт кодом.</p><label for="pin">Код</label><input id="pin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off"><button class="go" id="unlock">Открыть</button><p id="pm" class="bad" role="status"></p></div>
+<div id="inner">
+<h2>Режим</h2><div class="row" id="modes"></div>
+<h2>Направление воздуха</h2><div class="row" id="swing"></div>
+<h2>Дополнительно</h2><div class="row" id="flags"></div>
+<p id="om" class="note" role="status"></p>
+<h2>Для семьи</h2>
+<label class="check">Простой экран: только температура, тепло и прохлада<input type="checkbox" id="simple"></label>
+<label class="check">Температура только от 18 до 28&nbsp;°C<input type="checkbox" id="limit"></label>
+<label class="check">Звук при командах<input type="checkbox" id="beep"></label>
+<label for="npin">Код на настройки (4 цифры, пусто – без кода)</label><input id="npin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off">
+<div id="irbox"><h2>Дисплей на блоке</h2><p class="note" id="irnote"></p><select id="way" aria-label="Вид сигнала"><option value="1">Сигнал 1</option><option value="2">Сигнал 2</option></select></div>
+<h2>Показания</h2><dl id="facts"></dl>
+<button class="danger" id="out">Выйти и стереть вход с этого телефона</button></div></main>
+<script>
+const $=i=>document.getElementById(i),waits={};let seq=0,st=null,ui={simple:false,limit:true,beep:false,pin:"",way:1},ir=false,awake=true,view="",timer,poller,want=null,busy=0,opened=false;
+function call(a,d={}){return new Promise((ok,no)=>{waits[++seq]={ok,no};Phone.call(seq,a,JSON.stringify(d))})}
+function reply(id,t){const w=waits[id],r=JSON.parse(t);delete waits[id];if(!w)return;r.error?w.no(r):w.ok(r.data)}
+function show(v){view=v;note("");for(const i of["load","login","home","opts"])$(i).hidden=i!==v;scrollTo(0,0)}
+const n1=x=>x==null?"–":Number(x).toLocaleString("ru",{maximumFractionDigits:1});
+function why(e){return e.error==="offline"?"Кондиционер не в сети. Проверьте, есть ли дома свет и Wi-Fi.":e.error==="cloud"?"Облако Midea отказало (код "+e.code+"). Попробую ещё раз.":e.error==="net"?"Нет связи с кондиционером. Проверьте интернет.":"Не получилось. Попробуйте ещё раз."}
+const I={HEAT:'<circle cx="16" cy="16" r="6"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"/>',COOL:'<path d="M16 3v26M5 9.500l22 13M27 9.500l-22 13M12 5l4 4 4-4M12 27l4-4 4 4"/>'};
+function group(box,key,list){for(const[v,t]of list){const b=document.createElement("button");b.dataset.k=key;b.dataset.v=v;if(I[v]&&box==="wc")b.innerHTML='<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'+I[v]+"</svg>";b.append(t);
+b.onclick=()=>{if(key==="flag"){const on=!st?.[v];if(v==="freeze"&&on&&!confirm("Кондиционер включится на обогрев и будет держать около 8 °C, чтобы дом не промёрз. Включить?"))return;send({[v]:on})}else if(key==="mode"&&box==="wc")send({mode:v,power:true});else send({[key]:v})};$(box).append(b)}}
+group("wc","mode",[["HEAT","Тепло"],["COOL","Прохлада"]]);
+group("fan","fan",[["AUTO","Авто"],["LOW","Тихо"],["MEDIUM","Средне"],["HIGH","Сильно"]]);
+group("modes","mode",[["HEAT","Тепло"],["COOL","Прохлада"],["DRY","Осушение"],["FAN","Вентилятор"],["AUTO","Сам решает"]]);
+group("swing","swing",[["OFF","Стоит"],["UPDOWN","Вверх-вниз"],["LEFTRIGHT","Влево-вправо"],["BOTH","Во все стороны"]]);
+group("flags","flag",[["sleep","Сон"],["eco","Экономия"],["turbo","Турбо"],["freeze","Защита от замерзания"]]);
+function lim(){return ui.limit?[18,28]:[16,30]}
+function paint(){$("extra").hidden=ui.simple;$("disp").hidden=!ir;if(!st)return;
+const s=st,m=s.mode;$("name").textContent=s.name;
+const doing=!s.power?"Сейчас выключен.":m==="HEAT"?"Греет до "+n1(s.set)+"°.":m==="COOL"?"Охлаждает до "+n1(s.set)+"°.":m==="DRY"?"Сушит воздух.":m==="FAN"?"Просто дует, без нагрева.":"Сам держит "+n1(s.set)+"°.";
+const b=document.createElement("b");b.textContent=s.room==null?"":"Дома "+n1(s.room)+"°";$("say").replaceChildren(b,s.outdoor==null?". ":", на улице "+n1(s.outdoor)+"°. ",doing);
+if(want==null)$("set").textContent=n1(s.set)+"°";
+$("dial").className="dial"+(s.power?m==="HEAT"?" heat":m==="COOL"?" cool":"":" off");
+$("cap").textContent=m==="FAN"?"В этом режиме температура не важна":"Нужная температура";
+$("minus").disabled=$("plus").disabled=!s.power||m==="FAN";
+const p=$("power");p.disabled=false;p.textContent=s.power?"Выключить":"Включить";p.className=s.power?"stop":"";
+for(const x of document.querySelectorAll("[data-k]")){const k=x.dataset.k,v=x.dataset.v;x.setAttribute("aria-pressed",k==="flag"?!!s[v]:k==="mode"?s.mode===v&&(x.parentNode.id!=="wc"||s.power):s[k]===v)}
+const f=s.more||{},rows=[["Связь",s.home?"по домашнему Wi-Fi":"через интернет"],["В комнате",s.room,"°C"],["На улице",s.outdoor,"°C"],["Средняя мощность",f.watts,"Вт"],["Сегодня, с первого открытия",f.day,"кВт·ч"],["В этом месяце, с первого открытия",f.month,"кВт·ч"],["Счётчик кондиционера",f.total,"кВт·ч"],["Компрессор",f.freq,"Гц"],["Напряжение",f.volt,"В"],["Внутренний вентилятор",f.fanIn,"об/мин"],["Наружный вентилятор",f.fanOut,"об/мин"],["T2, внутренний теплообменник",f.t2,"°C"],["T3, наружный теплообменник",f.t3,"°C"],["Фильтр",s.filter?"пора почистить":"в порядке"],["Код ошибки",s.error||"нет"]];
+$("facts").replaceChildren(...rows.map(([t,v,u])=>{const d=document.createElement("div"),a=document.createElement("dt"),c=document.createElement("dd");a.textContent=t;c.textContent=v==null?"нет данных":typeof v==="number"?v.toLocaleString("ru",{maximumFractionDigits:2})+(u?" "+u:""):v;d.append(a,c);return d}));
+if(s.error)note("Кондиционер сообщает об ошибке "+s.error+".",true)}
+function note(t,bad){for(const i of["msg","om"]){$(i).textContent=t;$(i).classList.toggle("bad",!!bad)}}
+async function send(d){busy++;note("Отправляю…");try{const r=await call("set",d);st=r;const no=Object.keys(d).some(k=>r[k]!==d[k]);if(want===d.set)want=null;note(no?"Кондиционер не принял эту настройку.":"Готово.",no);setTimeout(()=>{if($("msg").textContent==="Готово.")note("")},2500)}catch(e){if(want===d.set)want=null;note(why(e),true)}finally{busy--;paint()}}
+function step(d){if(!st)return;const[a,b]=lim();want=Math.min(b,Math.max(a,Math.round((want??st.set)+d)));$("set").textContent=n1(want)+"°";clearTimeout(timer);timer=setTimeout(()=>{const w=want;if(w!=null)send({set:w})},900)}
+$("minus").onclick=()=>step(-1);$("plus").onclick=()=>step(1);$("power").onclick=()=>st&&send({power:!st.power});
+$("disp").onclick=async()=>{try{await call("display",{way:ui.way});note("Сигнал отправлен. Направьте верх телефона на кондиционер.")}catch(e){note("ИК-порт телефона не сработал.",true)}};
+async function poll(){clearTimeout(poller);if(!awake||view!=="home"&&view!=="opts")return;if(!busy&&want==null){try{const r=await call("poll");if(!busy&&want==null){st=r;if($("msg").classList.contains("bad"))note("");paint()}}catch(e){if(!busy){if(!st)$("say").textContent=why(e);else note(why(e)+" Показания могли устареть.",true)}}}
+clearTimeout(poller);poller=setTimeout(poll,st&&!st.home?20000:10000)}
+function wake(on){awake=on;if(on)poll();else{clearTimeout(poller);if(view==="opts")close_()}}
+function close_(){opened=false;show("home")}
+function back(){if(view==="opts"){close_();return true}return false}
+const save=()=>call("ui",ui).catch(()=>{});
+$("gear").onclick=()=>{opened=!ui.pin;$("lock").hidden=opened;$("inner").hidden=!opened;$("pin").value="";$("pm").textContent="";fill();show("opts")};
+$("unlock").onclick=()=>{if($("pin").value===ui.pin){$("lock").hidden=true;$("inner").hidden=false}else $("pm").textContent="Код не подходит."};
+$("done").onclick=close_;
+function fill(){for(const k of["simple","limit","beep"])$(k).checked=ui[k];$("npin").value=ui.pin;$("way").value=ui.way;$("way").hidden=!ir;$("irnote").textContent=ir?"У телефона есть ИК-порт, кнопка дисплея на главном экране. Если дисплей не реагирует, выберите другой сигнал.":"По сети этот блок дисплей не выключает. У телефона нет ИК-порта, поэтому кнопка появится, когда заработает ИК-диод на ESP."}
+for(const k of["simple","limit","beep"])$(k).onchange=e=>{ui[k]=e.target.checked;save();paint()};
+$("way").onchange=e=>{ui.way=+e.target.value;save()};
+$("npin").onchange=e=>{const v=e.target.value;if(v&&!/^\d{4}$/.test(v)){note("Код должен быть из 4 цифр.",true);e.target.value=ui.pin;return}ui.pin=v;save();note(v?"Код сохранён.":"Код убран.")};
+$("out").onclick=async()=>{if(!confirm("Стереть вход с этого телефона? Чтобы вернуться, понадобится пароль."))return;await call("logout");location.reload()};
+$("lf").onsubmit=async e=>{e.preventDefault();const b=$("lb"),m=$("lm");b.disabled=true;m.className="note";m.textContent="Вхожу…";$("devs").replaceChildren();
+try{const l=await call("login",{account:$("em").value,password:$("pw").value});if(!l.length){m.textContent="Вход выполнен, но кондиционера в этом аккаунте нет."}else if(l.length===1)await pick(l[0]);else{m.textContent="Выберите кондиционер:";for(const d of l){const x=document.createElement("button");x.className="wide";x.textContent=d.name;x.onclick=()=>pick(d).catch(fail);$("devs").append(x)}}}
+catch(e){fail(e)}b.disabled=false};
+function fail(e){$("lm").className="bad";$("lm").textContent=e.error==="cloud"?"Облако не приняло вход (код "+e.code+"). Проверьте почту и пароль.":"Не удалось войти. Проверьте интернет и попробуйте ещё раз."}
+async function pick(d){$("lm").textContent="Подключаю «"+d.name+"»…";await call("choose",d);$("pw").value="";show("home");poll()}
+(async()=>{try{const s=await call("start");ir=s.ir;Object.assign(ui,s.ui);paint();if(s.ready){show("home");poll()}else show("login")}catch(e){$("load").textContent="Не удалось открыть приложение."}})();
+</script></body></html>
